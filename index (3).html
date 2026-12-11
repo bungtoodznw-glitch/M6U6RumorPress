@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masterpiece Gallery: Rumor Press</title>
+<meta name="claude:search" content="A mobile English grammar game set in a night-time art gallery. Players are junior reporters for a gallery newspaper who learn art vocabulary and turn gossip into careful reports using passive reporting verbs, such as It is said that and is thought to have been, by tapping word tiles. Approved sentences are printed on a front page at the end. Like a detective newspaper puzzle game for high school English learners.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Work+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a hushed gallery after closing time, a little mischievous
+   IDEA: a newspaper's press room inside a museum — gossip comes in, careful headlines go out
+   PICTURE: gold-framed artworks drawn in SVG on deep gallery-green walls; the gazette page as the finale
+   COLOUR and TYPE: gallery green, gilt gold, newsprint white, red "APPROVED" stamp; Abril Fatface + Work Sans
+   LAYOUT: one phone-width column; HUD on top, framed art, then the task */
+:root{color-scheme:light dark;--wall:light-dark(#20372f,#0f1c18);--wall2:light-dark(#2b463c,#172923);--gold:#d4ad55;--paper:light-dark(#fbfaf6,#f3f0e8);--ink:#191714;--txt:#f2efe6;--red:#d63a2a;--ok:#4fbf83;--mute:light-dark(#b9c8c0,#9fb0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--wall2),var(--wall));color:var(--txt);font:16px/1.5 "Work Sans",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,.serif{font-family:"Abril Fatface",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:520px;margin:0 auto;padding:12px 14px 40px}
+.hud{display:flex;align-items:center;gap:10px;padding:8px 0 12px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--wall2) 70%,transparent)}
+.hud .sc{font-weight:800;font-size:18px;color:var(--gold);white-space:nowrap}
+.cred{flex:1;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.bar{height:8px;border-radius:9px;background:#0006;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.tg{background:#0004;color:var(--txt);padding:0 12px;font-weight:600;font-size:14px;border:1px solid #fff3}
+.tg[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.combo{font-size:12px;color:var(--gold);min-width:38px;text-align:right}
+</style>
+<div class="app">
+<div class="hud" id="hud" hidden>
+  <div class="sc" id="score">0</div>
+  <div class="cred"><span>Credibility</span><div class="bar"><i id="credBar" style="width:100%"></i></div></div>
+  <div class="combo" id="combo"></div>
+  <button class="tg" id="thBtn" aria-pressed="false" title="Thai hints">TH</button>
+</div>
+
+<style>
+.frame{position:relative;border:10px solid var(--gold);border-image:linear-gradient(135deg,#f3d98b,#a77d2c 40%,#f0cf78 60%,#8c6420) 1;box-shadow:0 18px 40px #0008,inset 0 0 0 2px #0005;background:#111;aspect-ratio:4/3;margin:6px auto 0;width:100%}
+.frame svg{display:block;width:100%;height:100%}
+.plate{margin:10px auto 0;width:max-content;max-width:90%;background:linear-gradient(#e8d39a,#b8913f);color:var(--ink);font-size:13px;font-weight:600;padding:4px 14px;border-radius:3px;text-align:center}
+.card{background:var(--paper);color:var(--ink);border-radius:16px;padding:18px;margin-top:16px;box-shadow:0 10px 30px #0006}
+.card h2{font-size:28px;margin-bottom:8px}
+.lbl{font-size:13px;font-weight:600;color:#6c665b;margin:0 0 4px}
+.th{color:#3c6b57;font-size:14px;margin-top:4px}
+.th[hidden]{display:none}
+.btn{background:var(--red);color:#fff;font-weight:800;padding:0 22px;width:100%;margin-top:14px;font-size:17px}
+.btn.alt{background:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{background:#fff;color:var(--ink);border:2px solid #d9d3c6;text-align:left;padding:10px 14px;font-weight:600}
+.opt.ok{background:#dff5e8;border-color:var(--ok)}.opt.no{background:#fbe1dd;border-color:var(--red)}
+.fb{margin-top:12px;font-size:15px;padding:10px 12px;border-radius:10px;background:#f1ede3}
+.fb b{display:block}
+.prog{display:flex;gap:6px;margin:10px 0 0}.prog i{flex:1;height:5px;border-radius:5px;background:#fff2}.prog i.d{background:var(--gold)}
+</style>
+<main id="view" aria-live="polite"></main>
+</div>
+
+<style>
+.title{text-align:center;padding-top:20px}
+.title h1{font-size:clamp(38px,11vw,52px);color:var(--gold)}
+.title .sub{font-size:20px;margin:6px 0 2px}
+.title p{color:var(--mute);margin:6px 0 0}
+.name{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #d9d3c6;margin-top:10px}
+.rule{display:grid;gap:8px;margin-top:10px}
+.rule div{background:#f1ede3;border-left:5px solid var(--gold);padding:8px 12px;border-radius:6px;font-size:15px}
+.rule code{font:600 14px "Work Sans";color:var(--red)}
+.map{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}
+.door{background:#0003;color:var(--txt);padding:10px;text-align:left;border:1px solid #fff2;display:flex;flex-direction:column;gap:6px}
+.door .frame{border-width:6px;margin:0;box-shadow:0 8px 18px #0007}
+.door b{font-size:15px}.door small{color:var(--mute)}
+.door:disabled{opacity:.45;cursor:default}
+.stars{color:var(--gold);letter-spacing:2px}
+.bubble{position:relative;background:#fff;border-radius:16px;padding:12px 14px;font-size:17px;font-weight:600;margin-top:6px;border:2px dashed #b9b2a3}
+.bubble .who{font-size:12px;color:#6c665b;font-weight:600;display:block}
+.say{float:right;background:#efe9db;color:var(--ink);min-height:36px;padding:0 10px;font-size:13px;font-weight:600}
+.ask{margin-top:12px;font-size:14px;background:var(--ink);color:#fff;border-radius:10px;padding:8px 12px}
+.ask b{color:var(--gold)}
+.slot{min-height:64px;border-bottom:3px solid var(--ink);display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;margin-top:12px;align-content:flex-start}
+.slot:empty::before{content:"Tap the tiles to build the report";color:#9a9384;font-size:14px;align-self:center}
+.bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tile{background:#fff;border:2px solid var(--ink);color:var(--ink);font-weight:600;padding:0 12px;min-height:44px;box-shadow:0 3px 0 var(--ink)}
+.slot .tile{background:#fff6d8}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.stamp{display:inline-block;font:800 15px "Work Sans";color:var(--red);border:3px solid var(--red);padding:2px 10px;transform:rotate(-6deg);animation:st .35s ease-out}
+.stamp.g{color:#2b8a57;border-color:#2b8a57}
+@keyframes st{from{transform:scale(2.2) rotate(-6deg);opacity:0}}
+</style>
+
+<style>
+.gz{background:var(--paper);color:var(--ink);padding:18px 16px;margin-top:14px;border-radius:4px;box-shadow:0 14px 40px #0008}
+.gz .mast{font-family:"Abril Fatface",Georgia,serif;font-size:clamp(30px,9vw,44px);text-align:center;border-bottom:3px double var(--ink);padding-bottom:6px}
+.gz .dl{display:flex;justify-content:space-between;font-size:12px;border-bottom:1px solid var(--ink);padding:4px 0;margin-bottom:10px}
+.gz h2{font-size:clamp(24px,7vw,32px);margin:6px 0 10px}
+.gz .cols{columns:2 180px;column-gap:18px;font-size:14px;line-height:1.45}
+.gz .cols h3{font-size:13px;margin:0 0 4px;break-after:avoid}
+.gz .cols p{margin:0 0 10px;break-inside:avoid}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.stats div{background:#0003;border-radius:12px;padding:10px 4px}.stats b{display:block;font-size:22px;color:var(--gold)}
+.stats span{font-size:12px;color:var(--mute)}
+.miss{margin-top:14px}.miss li{margin-bottom:8px;font-size:14px}
+</style>
+
+<script>
+{
+const ROOMS=[
+{id:'r1',name:'Portrait Hall',art:'portrait',plate:'"The Lady in Green", artist unknown',
+ brief:'A classic portrait with no signature. Visitors are whispering. Report what people say — but never as fact.',
+ vocab:[
+  {q:'A painting or photo of one person, especially the face.',th:'ภาพวาดหรือภาพถ่ายของบุคคล',o:['portrait','scene','tale','script']},
+  {q:'Her eyes are so ___ that every visitor stops to look.',th:'โดดเด่นสะดุดตา',o:['striking','unfashionable','solo','commercial']},
+  {q:'I only took a quick ___ at the label, so I missed the name.',th:'การมองแวบเดียว',o:['glance','rhythm','soul','release']},
+  {q:'Painted in 1890 and still loved today — it\'s a real ___.',th:'คลาสสิก เก่าแต่ยังมีคุณค่า',o:['classic','critic','context','dialogue']}],
+ rumors:[
+  {who:'Visitor',g:'People say the portrait is 300 years old.',th:'ผู้คนพูดกันว่าภาพนี้มีอายุ 300 ปี',f:'P',t:['The portrait','is said','to be','300 years old.'],x:['says','to have'],tip:'A fact about now → is said + to be'},
+  {who:'Museum guide',g:'Experts believe that the painter used real gold.',th:'ผู้เชี่ยวชาญเชื่อว่าจิตรกรใช้ทองคำจริง',f:'I',t:['It','is believed','that','the painter','used real gold.'],x:['believes','to use'],tip:'Impersonal: It + is + V3 + that + clause'},
+  {who:'Historian',g:'Historians thought that the painting was lost in 1920.',th:'นักประวัติศาสตร์เคยคิดว่าภาพนี้หายไปในปี 1920',f:'P',t:['The painting','was thought','to have been lost','in 1920.'],x:['to be lost','is thinking'],tip:'An earlier event → to have been + V3'}],
+ check:{q:'Nobody can prove who painted it. Which sentence can the Gazette print?',th:'ยังพิสูจน์ไม่ได้ว่าใครวาด ประโยคไหนลงหนังสือพิมพ์ได้',o:['The portrait is believed to have been painted by Rembrandt.','Rembrandt painted the portrait.','It believed that Rembrandt painted it.','Rembrandt is believed paint the portrait.'],why:'Unproven → keep your distance: is believed + to have been + V3.'}},
+{id:'r2',name:'Abstract Wing',art:'abstract',plate:'"Rhythm No. 7", mixed media',
+ brief:'Bright shapes, wild lines and even wilder stories about how it was made.',
+ vocab:[
+  {q:'Art that uses shapes and colors instead of real people or objects.',th:'ศิลปะนามธรรม',o:['abstract','portrait','visual','classic']},
+  {q:'So many bright colors! It\'s very ___.',th:'สีสันสดใส',o:['colorful','violent','terrifying','unfashionable']},
+  {q:'The repeated lines give the painting a strong sense of ___.',th:'จังหวะ',o:['rhythm','lyrics','tale','script']},
+  {q:'A young artist made it this year — very ___ art.',th:'ร่วมสมัย',o:['contemporary','classic','unfashionable','bizarre']}],
+ rumors:[
+  {who:'Student',g:'Everyone says that the artist painted it with her feet.',th:'ทุกคนพูดว่าศิลปินวาดภาพนี้ด้วยเท้า',f:'I',t:['It','is said','that','the artist','painted it with her feet.'],x:['says','to paint'],tip:'Impersonal: It is said that + full clause'},
+  {who:'Blogger',g:'People report that the artist is working on a new piece.',th:'มีรายงานว่าศิลปินกำลังทำผลงานชิ้นใหม่',f:'P',t:['The artist','is reported','to be working','on a new piece.'],x:['to work','to have worked'],tip:'Happening now → to be + V-ing'},
+  {who:'Critic',g:'Critics consider the piece a masterpiece.',th:'นักวิจารณ์ถือว่างานชิ้นนี้เป็นผลงานชิ้นเอก',f:'P',t:['The piece','is considered','to be','a masterpiece.'],x:['considers','being'],tip:'is considered + to be + noun'}],
+ check:{q:'Which one is an IMPERSONAL passive?',th:'ข้อใดเป็น impersonal passive',o:['It is said that the piece is bizarre.','The piece is said to be bizarre.','People say the piece is bizarre.','The piece says it is bizarre.'],why:'Impersonal = It + passive reporting verb + that-clause.'}},
+{id:'r3',name:'Screen & Stage',art:'film',plate:'Film poster wall, "A Tale of Two Rivers"',
+ brief:'A new film is about to open. Its script, its songs and its scenes are all over the mass media.',
+ vocab:[
+  {q:'The words of a song.',th:'เนื้อเพลง',o:['lyrics','dialogue','script','rhythm']},
+  {q:'The film\'s ___ date is next May — it will be in cinemas then.',th:'การออกฉาย',o:['release','observation','scene','glance']},
+  {q:'A person who writes novels.',th:'นักเขียนนวนิยาย',o:['novelist','critic','soul','media']},
+  {q:'The horror film was ___. I couldn\'t sleep all night.',th:'น่ากลัวมาก',o:['terrifying','colorful','commercial','contemporary']}],
+ rumors:[
+  {who:'Fan',g:'People say the director rewrote the script ten times.',th:'มีคนพูดว่าผู้กำกับเขียนบทใหม่สิบครั้ง',f:'P',t:['The director','is said','to have rewritten','the script ten times.'],x:['to rewrite','said'],tip:'Past action, reported now → is said + to have + V3'},
+  {who:'Fan club',g:'Fans believe that the novelist wrote the lyrics.',th:'แฟนๆ เชื่อว่านักเขียนนิยายเป็นคนแต่งเนื้อเพลง',f:'I',t:['It','is believed','that','the novelist','wrote the lyrics.'],x:['believed','to write'],tip:'It + is believed + that + clause'},
+  {who:'Reporter',g:'Reporters said that the film was too violent.',th:'นักข่าวกล่าวว่าภาพยนตร์รุนแรงเกินไป',f:'I',t:['It','was said','that','the film','was too violent.'],x:['is saying','to be'],tip:'Said in the past → It was said that'}],
+ check:{q:'Find the CORRECT sentence.',th:'เลือกประโยคที่ถูกต้อง',o:['The film is reported to have won two awards.','The film is reported to has won two awards.','The film reports to have won two awards.','It is reported the film to have won two awards.'],why:'After "to", the verb is bare: to have + V3.'}},
+{id:'r4',name:'The AI Prize Room',art:'ai',plate:'"Neon Soul", winner of tonight\'s prize',
+ brief:'Tonight\'s winning picture may have been made with AI — like the real 2022 case where Jason Allen won an art prize with an image from Midjourney. Report carefully.',
+ vocab:[
+  {q:'Causing a lot of public disagreement.',th:'ที่ก่อให้เกิดการโต้แย้ง',o:['controversial','striking','classic','absorbed']},
+  {q:'A person whose job is to judge films, books or art.',th:'นักวิจารณ์',o:['critic','novelist','script','scene']},
+  {q:'TV, newspapers and the internet, all together.',th:'สื่อมวลชน',o:['(mass) media','context','dialogue','tone']},
+  {q:'We reached a ___: AI art can enter, but it must be labeled.',th:'การประนีประนอม',o:['compromise','observation','release','tale']}],
+ rumors:[
+  {who:'Visitor',g:'People say an AI program made the painting.',th:'มีคนพูดว่าโปรแกรม AI เป็นผู้สร้างภาพนี้',f:'P',t:['An AI program','is said','to have made','the painting.'],x:['to make','says'],tip:'Past action → to have + V3'},
+  {who:'News app',g:'The media reported that the artist used Midjourney.',th:'สื่อรายงานว่าศิลปินใช้ Midjourney',f:'I',t:['It','was reported','that','the artist','used Midjourney.'],x:['reported','to use'],tip:'Reported in the past → It was reported that'},
+  {who:'Critic',g:'Experts think the artist is hiding the truth.',th:'ผู้เชี่ยวชาญคิดว่าศิลปินกำลังปิดบังความจริง',f:'P',t:['The artist','is thought','to be hiding','the truth.'],x:['to hide','thinks'],tip:'Happening now → to be + V-ing'}],
+ check:{q:'The artist says she used AI only for ideas. Which report is fair and distanced?',th:'ข้อใดรายงานอย่างเป็นกลาง',o:['It is claimed that AI was used only for ideas.','The artist is a liar.','AI made everything, says everyone.','It is claim that AI was used only for ideas.'],why:'Neutral reporting: It + is claimed + that.'}}];
+
+const FINAL={q:'Front page time! Nothing has been proven yet. Choose tonight\'s headline.',th:'ยังไม่มีอะไรพิสูจน์ได้ เลือกพาดหัวข่าว',o:['Prize-Winning Painting Is Thought to Have Been Made With AI','NEON SOUL IS FAKE! ARTIST CHEATED','Prize-Winning Painting Thinks to Have Been Made With AI','It Is Believed AI Make the Painting'],why:'A headline can report a suspicion without stating it as fact.'};
+
+const ART={
+portrait:`<svg viewBox="0 0 400 300"><defs><radialGradient id="pb" cx=".5" cy=".35"><stop offset="0" stop-color="#3d5a48"/><stop offset="1" stop-color="#101c16"/></radialGradient><linearGradient id="pf" x1="0" x2="1"><stop offset="0" stop-color="#e9c4a0"/><stop offset="1" stop-color="#b98a62"/></linearGradient></defs><rect width="400" height="300" fill="url(#pb)"/><path d="M110 300c10-70 50-95 90-95s80 25 90 95z" fill="#1f4a36"/><path d="M160 210c10 20 70 20 80 0l-6 30h-68z" fill="#d8b28c"/><path d="M140 120c0-55 30-80 60-80s60 25 60 80c0 40-10 70-30 85h-60c-20-15-30-45-30-85z" fill="#2a1a12"/><ellipse cx="200" cy="130" rx="44" ry="58" fill="url(#pf)"/><path d="M156 112c10-40 78-40 88 0-20-18-68-18-88 0z" fill="#2a1a12"/><ellipse cx="183" cy="128" rx="6" ry="4" fill="#2a1a12"/><ellipse cx="217" cy="128" rx="6" ry="4" fill="#2a1a12"/><path d="M190 162q10 6 20 0" stroke="#8a4a3a" stroke-width="3" fill="none"/><circle cx="172" cy="300" r="4" fill="#d4ad55"/><ellipse cx="225" cy="100" rx="20" ry="8" fill="#fff" opacity=".08"/></svg>`,
+abstract:`<svg viewBox="0 0 400 300"><rect width="400" height="300" fill="#f4ecd8"/><circle cx="120" cy="120" r="80" fill="#e4572e"/><rect x="200" y="40" width="150" height="110" fill="#2b59c3" transform="rotate(8 275 95)"/><circle cx="290" cy="210" r="55" fill="#f3c623"/><path d="M0 250q50-40 100 0t100 0 100 0 100 0" stroke="#111" stroke-width="8" fill="none"/><path d="M0 270q50-40 100 0t100 0 100 0 100 0" stroke="#111" stroke-width="3" fill="none"/><g stroke="#111" stroke-width="5"><line x1="40" y1="30" x2="40" y2="200"/><line x1="60" y1="30" x2="60" y2="200"/><line x1="80" y1="30" x2="80" y2="200"/></g><polygon points="180,200 230,120 260,230" fill="#3aa17e" opacity=".9"/></svg>`,
+film:`<svg viewBox="0 0 400 300"><rect width="400" height="300" fill="#1a0f14"/><path d="M200 0 120 300h160z" fill="#fff3c4" opacity=".18"/><path d="M0 0h90c-10 90 0 200 20 300H0z" fill="#8e1b2b"/><path d="M400 0h-90c10 90 0 200-20 300h110z" fill="#8e1b2b"/><path d="M0 0h400v34H0z" fill="#6b1220"/><ellipse cx="200" cy="270" rx="90" ry="14" fill="#fff3c4" opacity=".35"/><rect x="160" y="150" width="80" height="60" rx="4" fill="#222"/><path d="M160 150l80-24v24z" fill="#eee"/><g fill="#222"><path d="M172 146l14-4-4 8z"/><path d="M200 138l14-4-4 8z"/></g><circle cx="200" cy="232" r="10" fill="#d4ad55"/><rect x="196" y="214" width="8" height="22" fill="#d4ad55"/></svg>`,
+ai:`<svg viewBox="0 0 400 300"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0b3a"/><stop offset="1" stop-color="#05202b"/></linearGradient></defs><rect width="400" height="300" fill="url(#ag)"/><g stroke="#28e0c8" stroke-width="1" opacity=".5"><path d="M0 220h400M0 245h400M0 275h400"/><path d="M200 200 0 300M200 200 100 300M200 200 300 300M200 200 400 300M200 200V300"/></g><circle cx="200" cy="120" r="70" fill="none" stroke="#ff4fd8" stroke-width="6"/><circle cx="200" cy="120" r="34" fill="#28e0c8"/><circle cx="200" cy="120" r="14" fill="#1b0b3a"/><rect x="60" y="80" width="120" height="8" fill="#ff4fd8" opacity=".7"/><rect x="230" y="150" width="130" height="6" fill="#28e0c8" opacity=".7"/><rect x="40" y="160" width="60" height="4" fill="#fff" opacity=".5"/></svg>`};
+
+const KEY='m6u6_rumorpress';
+let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+save.stars=save.stars||{};
+const S={score:0,cred:100,streak:0,th:false,name:save.name||'',clips:{},misses:[],head:''};
+const $=id=>document.getElementById(id), V=$('view');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+let actx;
+function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?660:180;o.type=ok?'triangle':'sawtooth';g.gain.setValueAtTime(.12,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.25);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.26);if(ok){const o2=actx.createOscillator(),g2=actx.createGain();o2.frequency.value=880;o2.type='triangle';g2.gain.setValueAtTime(.08,actx.currentTime+.1);g2.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.35);o2.connect(g2).connect(actx.destination);o2.start(actx.currentTime+.1);o2.stop(actx.currentTime+.36)}}catch(e){}}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function hud(){$('score').textContent=S.score;$('credBar').style.width=S.cred+'%';$('combo').textContent=S.streak>1?'x'+S.streak:''}
+function award(ok,base){if(ok){S.streak++;S.score+=base+Math.min(S.streak,6)*20}else{S.streak=0;S.cred=Math.max(0,S.cred-8)}beep(ok);hud()}
+const thLine=t=>`<div class="th" ${S.th?'':'hidden'}>${esc(t)}</div>`;
+$('thBtn').onclick=()=>{S.th=!S.th;$('thBtn').setAttribute('aria-pressed',S.th);document.querySelectorAll('.th').forEach(e=>e.hidden=!S.th)};
+const frame=(r,small)=>`<div class="frame" role="img" aria-label="${esc(r.plate)}">${ART[r.art]}</div>${small?'':`<div class="plate">${esc(r.plate)}</div>`}`;
+
+function title(){
+ $('hud').hidden=true;
+ V.innerHTML=`<div class="title"><h1>Masterpiece Gallery</h1><div class="serif sub">The Rumor Press</div><p>Unit 6 · Art &amp; criticism · Passive with reporting verbs</p></div>
+ ${frame(ROOMS[3],true)}
+ <div class="card"><p class="lbl">Reporter name</p><input class="name" id="nm" maxlength="24" autocomplete="off" placeholder="Your name" value="${esc(S.name)}">
+ <button class="btn" id="go">Start the night shift</button></div>`;
+ $('go').onclick=()=>{S.name=$('nm').value.trim()||'Reporter';save.name=S.name;persist();rules()};
+}
+function rules(){
+ V.innerHTML=`<div class="card"><p class="lbl">Message from the editor</p><h2>Rumors in, reports out.</h2>
+ <p>Welcome, ${esc(S.name)}. Tonight the gallery is full of gossip. The <b>Gallery Gazette</b> never prints a rumor as a fact. We <b>distance</b> ourselves with passive reporting verbs.</p>
+ <div class="rule">
+ <div><b>Impersonal</b><br><code>It + is said / believed / thought + that + clause</code><br>It is said that the artist is shy.</div>
+ <div><b>Personal</b><br><code>Subject + is said + to + verb</code><br>The artist is said to be shy.</div>
+ <div><b>Time check</b><br>now → <code>to be</code> · in progress → <code>to be + V-ing</code> · earlier → <code>to have + V3</code></div></div>
+ ${thLine('ประโยค passive กับ reporting verb ใช้รายงานความคิดเห็นหรือข่าวลือ โดยไม่ยืนยันว่าเป็นความจริง')}
+ <button class="btn" id="go">Enter the gallery</button></div>`;
+ $('go').onclick=map;
+}
+function map(){
+ $('hud').hidden=false;hud();
+ const unlocked=i=>i===0||save.stars[ROOMS[i-1].id];
+ V.innerHTML=`<h2 style="font-size:30px;margin-top:4px">Choose a room</h2><p style="color:var(--mute);margin:4px 0 0">Each room: Critic's Eye → Rumor Press → Fact Check</p>
+ <div class="map">${ROOMS.map((r,i)=>`<button class="door" data-i="${i}" ${unlocked(i)?'':'disabled'}>${frame(r,true)}<b>${esc(r.name)}</b><small class="stars">${'★'.repeat(save.stars[r.id]||0)}${'☆'.repeat(3-(save.stars[r.id]||0))}</small></button>`).join('')}</div>
+ ${save.stars.r4?'<button class="btn" id="fin">Write the front page</button>':''}`;
+ V.querySelectorAll('.door').forEach(b=>b.onclick=()=>room(+b.dataset.i));
+ if($('fin'))$('fin').onclick=finalQ;
+}
+function room(i){
+ const r=ROOMS[i];let errs=0,step=0;
+ const steps=[...r.vocab.map(v=>['v',v]),...r.rumors.map(x=>['r',x]),['c',r.check]];
+ S.clips[r.id]=[];
+ const prog=()=>`<div class="prog">${steps.map((_,k)=>`<i class="${k<step?'d':''}"></i>`).join('')}</div>`;
+ V.innerHTML=`${frame(r)}<div class="card"><p class="lbl">${esc(r.name)}</p><p style="margin:0">${esc(r.brief)}</p><button class="btn" id="go">Start</button></div>`;
+ $('go').onclick=next;
+ function next(){
+  if(step>=steps.length)return done();
+  const [k,d]=steps[step];
+  if(k==='v')mcq('Critic\'s Eye · vocabulary',d,d.o[0],100,'');
+  else if(k==='c')mcq('Fact Check',d,d.o[0],150,d.why);
+  else build(d);
+ }
+ function mcq(lbl,d,ans,pts,why){
+  V.innerHTML=`${frame(r,true)}${prog()}<div class="card"><p class="lbl">${lbl}</p><div style="font-weight:600;font-size:18px">${esc(d.q)}</div>${thLine(d.th)}
+  <div class="opts">${shuffle(d.o).map(o=>`<button class="opt">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`;
+  V.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+   const ok=b.textContent===ans;
+   V.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent===ans)x.classList.add('ok')});
+   if(!ok){b.classList.add('no');errs++;S.misses.push({q:d.q,a:ans})}
+   award(ok,pts);
+   $('fb').innerHTML=`<div class="fb"><span class="stamp ${ok?'g':''}">${ok?'CORRECT':'NOT QUITE'}</span>${why?`<b style="margin-top:8px">${esc(why)}</b>`:''}</div><button class="btn alt" id="nx">Next</button>`;
+   step++;$('nx').onclick=next;$('nx').focus();
+  });
+ }
+ function build(d){
+  const want=d.t.join(' ');let picked=[];
+  const tiles=shuffle([...d.t,...d.x]).map((w,id)=>({w,id}));
+  V.innerHTML=`${prog()}<div class="card"><p class="lbl">Rumor Press · overheard</p>
+  <div class="bubble"><button class="say" id="sp">Listen</button><span class="who">${esc(d.who)} says:</span>“${esc(d.g)}”</div>${thLine(d.th)}
+  <div class="ask">Editor: rewrite it as a <b>${d.f==='P'?'PERSONAL passive':'IMPERSONAL passive'}</b> ${d.f==='P'?'(Subject + is said + to…)':'(It is said that…)'}</div>
+  <div class="slot" id="slot"></div><div class="bank" id="bank"></div>
+  <button class="btn" id="ck" disabled>Send to print</button><div id="fb"></div></div>`;
+  $('sp').onclick=()=>speak(d.g);
+  const draw=()=>{
+   $('slot').innerHTML=picked.map(t=>`<button class="tile" data-id="${t.id}">${esc(t.w)}</button>`).join('');
+   $('bank').innerHTML=tiles.filter(t=>!picked.includes(t)).map(t=>`<button class="tile" data-id="${t.id}">${esc(t.w)}</button>`).join('');
+   $('slot').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{picked=picked.filter(t=>t.id!=b.dataset.id);draw()});
+   $('bank').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{picked.push(tiles[b.dataset.id]);draw()});
+   $('ck').disabled=!picked.length;
+  };
+  draw();
+  $('ck').onclick=()=>{
+   const got=picked.map(t=>t.w).join(' '),ok=got===want;
+   award(ok,200);
+   if(ok)S.clips[r.id].push(want);else{errs++;S.misses.push({q:d.g,a:want})}
+   $('ck').remove();$('bank').remove();$('slot').querySelectorAll('.tile').forEach(b=>b.disabled=true);
+   $('fb').innerHTML=`<div class="fb"><span class="stamp ${ok?'g':''}">${ok?'APPROVED':'REJECTED'}</span>${ok?'':`<b style="margin-top:8px">${esc(want)}</b>`}<div style="margin-top:6px">${esc(d.tip)}</div></div><button class="btn alt" id="nx">Next</button>`;
+   if(ok)speak(want);
+   step++;$('nx').onclick=next;$('nx').focus();
+  };
+ }
+ function done(){
+  const st=errs===0?3:errs<=2?2:1;
+  save.stars[r.id]=Math.max(save.stars[r.id]||0,st);persist();
+  V.innerHTML=`${frame(r)}<div class="card" style="text-align:center"><p class="lbl">Room complete</p><h2>${esc(r.name)}</h2>
+  <div class="stars" style="font-size:34px">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><p>${errs===0?'Perfect reporting. The editor is impressed.':errs+' mistake(s). Try again for 3 stars.'}</p>
+  <button class="btn" id="go">Back to the gallery</button><button class="btn alt" id="again">Replay room</button></div>`;
+  $('go').onclick=map;$('again').onclick=()=>room(i);
+ }
+}
+function finalQ(){
+ V.innerHTML=`<div class="card"><p class="lbl">Final verdict</p><div style="font-weight:600;font-size:18px">${esc(FINAL.q)}</div>${thLine(FINAL.th)}
+ <div class="opts">${shuffle(FINAL.o).map(o=>`<button class="opt">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`;
+ V.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  const ok=b.textContent===FINAL.o[0];
+  V.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent===FINAL.o[0])x.classList.add('ok')});
+  if(!ok){b.classList.add('no');S.misses.push({q:'Front-page headline',a:FINAL.o[0]})}
+  award(ok,300);S.head=FINAL.o[0];
+  $('fb').innerHTML=`<div class="fb"><span class="stamp ${ok?'g':''}">${ok?'GO TO PRESS':'EDITOR FIXED IT'}</span><b style="margin-top:8px">${esc(FINAL.why)}</b></div><button class="btn" id="nx">Print the Gazette</button>`;
+  $('nx').onclick=gazette;
+ });
+}
+function gazette(){
+ save.best=Math.max(save.best||0,S.score);persist();
+ const d=new Date(),date=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+ const cols=ROOMS.map(r=>{const c=S.clips[r.id]||[];return c.length?`<div style="break-inside:avoid;margin-bottom:10px"><h3>${esc(r.name)}</h3>${c.map(esc).join(' ')}</div>`:''}).join('');
+ V.innerHTML=`<div class="gz"><div class="mast">The Gallery Gazette</div><div class="dl"><span>${esc(date)}</span><span>Reporter: ${esc(S.name)}</span></div>
+ <h2>${esc(S.head)}</h2><div class="cols">${cols||'<p>No reports were approved tonight. Replay a room to fill the page.</p>'}</div></div>
+ <div class="stats"><div><b>${S.score}</b><span>Score</span></div><div><b>${S.cred}%</b><span>Credibility</span></div><div><b>${save.best}</b><span>Best</span></div></div>
+ ${S.misses.length?`<div class="card miss"><p class="lbl">Review your mistakes</p><ul>${S.misses.map(m=>`<li>${esc(m.q)}<br><b>→ ${esc(m.a)}</b></li>`).join('')}</ul></div>`:''}
+ <button class="btn" id="re">Play again</button>`;
+ $('re').onclick=()=>{Object.assign(S,{score:0,cred:100,streak:0,clips:{},misses:[],head:''});map()};
+}
+title();
+}
+</script>
+</body>
+</html>
