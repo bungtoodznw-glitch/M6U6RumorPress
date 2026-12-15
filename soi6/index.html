@@ -27,6 +27,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <style>
 .app{max-width:520px;margin:0 auto;padding:10px 14px 40px}
 .hud{display:flex;align-items:center;gap:8px;padding:6px 0 10px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent)}
+.hud[hidden]{display:none}
 .hud .sc{font:600 19px "Mitr";color:var(--pink);white-space:nowrap}
 .hud .ep{flex:1;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{background:var(--card);border:2px solid var(--line);padding:0 12px;font-weight:800;font-size:14px}
@@ -94,6 +95,63 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .miss li{margin-bottom:8px;font-size:15px}
 </style>
 
+<script>
+/* Unit 6 games ↔ English Quest M.6 sheet. Shares the student login with English Quest (same site). */
+window.U6Cloud=(function(){
+ var URL='https://script.google.com/macros/s/AKfycbzpYI1fDKk2YDYIJJHjtg8ewpv8kmW3P2kKHHXtP1H4N8vNZ7LSMx7u_fCCxIEUFA46eA/exec';
+ var SKEY='m6eq_student_v1',QKEY='u6games_queue',busy=false,guest=false;
+ function get(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+ function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function student(){var s=get(SKEY,null);return s&&s.id?s:null}
+ function flush(){
+  var q=get(QKEY,[]);if(!q.length||busy)return;busy=true;
+  fetch(URL,{method:'POST',body:JSON.stringify(q[0])}).then(function(r){return r.json()}).then(function(){
+   var q2=get(QKEY,[]);q2.shift();put(QKEY,q2);busy=false;if(q2.length)flush();
+  }).catch(function(){busy=false});
+ }
+ window.addEventListener('online',flush);setTimeout(flush,1500);
+ return{
+  student:student,
+  isGuest:function(){return guest},
+  report:function(game,level,levelName,stars,score,correct,total){
+   var s=student();if(!s)return;
+   var q=get(QKEY,[]);q.push({action:'unit6game',id:s.id,no:s.no,game:game,level:level,levelName:levelName,stars:stars,score:score,correct:correct,total:total});
+   put(QKEY,q.slice(-60));flush();
+  },
+  /* Renders the login card into el; calls done(name) when the player may start. */
+  mount:function(el,done,startLabel){
+   var s=student();
+   if(s){
+    el.innerHTML='<p style="margin:12px 0 0">Signed in as <b>'+esc(s.name)+'</b> · '+esc(s.cls||'')+'</p>'+
+     '<button class="btn" id="u6go">'+esc(startLabel)+'</button>'+
+     '<button class="btn alt" id="u6out" style="margin-top:8px">Not you? Sign out</button>';
+    el.querySelector('#u6go').onclick=function(){done(s.name)};
+    el.querySelector('#u6out').onclick=function(){try{localStorage.removeItem(SKEY)}catch(e){}U6Cloud.mount(el,done,startLabel)};
+    return;
+   }
+   el.innerHTML='<p style="margin:12px 0 0;font-weight:600">Sign in to save your score (same as English Quest)</p>'+
+    '<input class="name" id="u6id" inputmode="numeric" autocomplete="off" placeholder="เลขประจำตัว (Student ID)">'+
+    '<input class="name" id="u6no" inputmode="numeric" autocomplete="off" placeholder="ลำดับ / เลขที่ (Class no.)">'+
+    '<div id="u6msg" role="status" style="min-height:22px;margin-top:6px;font-size:14px"></div>'+
+    '<button class="btn" id="u6in">Sign in</button>'+
+    '<button class="btn alt" id="u6guest" style="margin-top:8px">Play without saving</button>';
+   var msg=el.querySelector('#u6msg'),btn=el.querySelector('#u6in');
+   btn.onclick=function(){
+    var id=el.querySelector('#u6id').value.trim(),no=el.querySelector('#u6no').value.trim();
+    if(!id||!no){msg.textContent='กรุณากรอกเลขประจำตัวและลำดับ';return}
+    btn.disabled=true;msg.textContent='กำลังตรวจสอบ...';
+    fetch(URL+'?action=login&id='+encodeURIComponent(id)+'&no='+encodeURIComponent(no)).then(function(r){return r.json()}).then(function(d){
+     btn.disabled=false;
+     if(d&&d.ok){put(SKEY,{id:String(d.id),no:String(d.no),name:d.name||'',cls:d.cls||''});U6Cloud.mount(el,done,startLabel)}
+     else msg.textContent='ไม่พบรายชื่อ ตรวจเลขประจำตัวและลำดับอีกครั้ง';
+    }).catch(function(){btn.disabled=false;msg.textContent='เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'});
+   };
+   el.querySelector('#u6guest').onclick=function(){guest=true;done('')};
+  }
+ };
+})();
+</script>
 <script>
 {
 const EPS=[
@@ -207,9 +265,8 @@ function title(){
  $('hud').hidden=true;
  V.innerHTML=`<div class="card"><p class="lbl">Unit 6 · Reporting with the passive</p><h1 style="font-size:clamp(34px,10vw,46px)">Soi 6 Gossip News</h1>
  <p style="margin:8px 0 0">Auntie Jam hears everything in the soi. You are the rookie reporter who turns her gossip into proper news.</p>${thLine('ป้าแจ่มรู้ทุกเรื่องในซอย คุณคือนักข่าวมือใหม่ที่ต้องเปลี่ยนเรื่องซุบซิบให้เป็นข่าวที่ถูกต้อง')}
- <input class="name" id="nm" maxlength="24" autocomplete="off" placeholder="Reporter name" value="${esc(S.name)}">
- <button class="btn" id="go">Knock on Auntie's door</button></div>`;
- $('go').onclick=()=>{S.name=$('nm').value.trim()||'Reporter';save.name=S.name;persist();map()};
+ <div id="u6box"></div></div>`;
+ U6Cloud.mount($('u6box'),nm=>{S.name=nm||'Reporter';save.name=S.name;persist();map()},'Knock on Auntie\'s door');
 }
 function map(){
  $('hud').hidden=false;$('epname').textContent=S.name+' · Soi 6';hud();
@@ -231,7 +288,7 @@ function lesson(i){
  $('nx').onclick=step;step();
 }
 function play(i){
- const e=EPS[i];let k=0,errs=0,battery=3,timer=null;
+ const e=EPS[i],s0=S.score;let k=0,errs=0,battery=3,timer=null;
  const items=e.type==='sort'?shuffle(e.items):e.items;
  const prog=()=>`<div class="prog">${items.map((_,j)=>`<i class="${j<k?'d':''}"></i>`).join('')}</div>`;
  const after=(ok,pts,want,why)=>{
@@ -299,6 +356,7 @@ function play(i){
   const st=failed?0:errs===0?3:errs<=2?2:1;
   if(st)save.stars[e.id]=Math.max(save.stars[e.id]||0,st);
   save.best=Math.max(save.best||0,S.score);persist();
+  U6Cloud.report('Soi 6 Gossip News',e.id,e.name,st,S.score-s0,Math.max(0,k-errs),items.length);
   V.innerHTML=`<div class="chat"><div class="msg a">${failed?'Oh dear, your mic died! Take a breath and try again.':st===3?'Perfect! Even I couldn\'t say it better.':'Not bad, dear. Practise a little more for three stars!'}</div></div>
   <div class="card" style="text-align:center"><p class="lbl">${esc(e.name)}</p><div style="font-size:38px;color:var(--mus)">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><p>${Math.max(0,k-errs)} / ${items.length} correct</p>
   <button class="btn" id="go">Back to the soi</button><button class="btn alt" id="again">Try again</button></div>`;
