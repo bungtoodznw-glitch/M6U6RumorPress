@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soi 6 Gossip News</title>
+<meta name="claude:search" content="A mobile English grammar game where a gossiping neighbour auntie feeds rumours to a rookie reporter. Players learn the passive with reporting verbs, personal and impersonal forms like It is said that and is said to have, through chat lessons, sorting, tile building and a timed live broadcast. Bright Thai street shophouse setting, like a visual novel crossed with a quiz game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheeky, warm, a Thai soi at dusk with an auntie who knows everything
+   IDEA: the neighbourhood gossip line turned into a newsroom — rumours in, careful reports out
+   PICTURE: SVG shophouse row with Auntie Jam leaning out of her window with a fan; chat bubbles below
+   COLOUR and TYPE: mint shophouse, hot pink, mustard lights, deep ink night; Mitr + Sarabun
+   LAYOUT: one phone column; HUD, scene, then chat or task card */
+:root{color-scheme:light dark;--bg:light-dark(#fff4e6,#1b1830);--ink:light-dark(#1d1a2f,#f6efe4);--card:light-dark(#fff,#2a2645);--line:light-dark(#e8dccb,#403a63);--mint:#5cc8ad;--pink:#ef476f;--mus:#ffc94d;--blue:#3a86ff;--mute:light-dark(#6d6478,#b4abc8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Sarabun",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.d{font-family:"Mitr",system-ui,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:520px;margin:0 auto;padding:10px 14px 40px}
+.hud{display:flex;align-items:center;gap:8px;padding:6px 0 10px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent)}
+.hud .sc{font:600 19px "Mitr";color:var(--pink);white-space:nowrap}
+.hud .ep{flex:1;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{background:var(--card);border:2px solid var(--line);padding:0 12px;font-weight:800;font-size:14px}
+.chip[aria-pressed=true]{background:var(--mus);border-color:var(--mus);color:#1d1a2f}
+.scene{border-radius:20px;overflow:hidden;box-shadow:0 10px 30px #1d1a2f33;aspect-ratio:16/9;background:#2b2350}
+.scene svg{display:block;width:100%;height:100%}
+.fan{transform-origin:318px 120px;animation:fan 1.4s ease-in-out infinite alternate}
+@keyframes fan{to{transform:rotate(-14deg)}}
+</style>
+<div class="app">
+<div class="hud" id="hud" hidden><span class="sc" id="score">0</span><span class="ep" id="epname"></span><button class="chip" id="thBtn" aria-pressed="false">TH</button></div>
+<div class="scene" id="scene" role="img" aria-label="Auntie Jam leaning out of her shophouse window in Soi 6"></div>
+<main id="view" aria-live="polite"></main>
+</div>
+
+<style>
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.card h2{font-size:28px;margin-bottom:6px}
+.lbl{font-size:14px;font-weight:800;color:var(--pink);margin:0 0 4px}
+.th{color:var(--mute);font-size:15px;margin-top:4px}.th[hidden]{display:none}
+.btn{background:var(--pink);color:#fff;font:600 18px "Mitr";width:100%;margin-top:14px;padding:0 20px}
+.btn.alt{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.4;cursor:default}
+.name{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px}
+.chat{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.msg{max-width:88%;padding:10px 14px;border-radius:18px;background:var(--card);border:2px solid var(--line);animation:pop .25s ease-out}
+.msg.a{align-self:flex-start;border-bottom-left-radius:4px}
+.msg.a::before{content:"Auntie Jam";display:block;font:600 12px "Mitr";color:var(--pink)}
+.msg.y{align-self:flex-end;background:var(--blue);border-color:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.msg.r{align-self:stretch;max-width:100%;background:light-dark(#fff8df,#3a3358);border-color:var(--mus)}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.k1{background:#ffe08a;color:#1d1a2f;border-radius:6px;padding:0 4px;font-weight:800}
+.k2{background:#ffc2d1;color:#1d1a2f;border-radius:6px;padding:0 4px;font-weight:800}
+.k3{background:#b8ecdf;color:#1d1a2f;border-radius:6px;padding:0 4px;font-weight:800}
+</style>
+
+<style>
+.map{display:grid;gap:10px;margin-top:14px}
+.house{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:2px solid var(--line);padding:10px 14px}
+.house .no{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:600 20px "Mitr";color:#1d1a2f}
+.house b{display:block;font:600 17px "Mitr"}.house small{color:var(--mute);font-size:14px}
+.house .st{margin-left:auto;color:var(--mus);font-size:18px;white-space:nowrap}
+.house:disabled{opacity:.45;cursor:default}
+.gossip{background:light-dark(#ffe9ef,#4a2a40);border-radius:16px;padding:10px 14px;font-weight:600;margin-top:8px}
+.gossip small{display:block;font-size:12px;color:var(--pink);font-weight:800}
+.say{float:right;min-height:34px;padding:0 10px;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.q{font-size:19px;font-weight:600;margin-top:10px}
+.blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--pink);text-align:center;color:var(--pink)}
+.opts{display:grid;gap:10px;margin-top:12px}.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{background:var(--bg);border:2px solid var(--line);padding:8px 12px;font-weight:600;text-align:left}
+.opts.three .opt{text-align:center;font:600 15px "Mitr"}
+.opt.ok{background:#d6f5ea;border-color:var(--mint);color:#1d1a2f}.opt.no{background:#ffdce4;border-color:var(--pink);color:#1d1a2f}
+.slot{min-height:62px;border-bottom:3px dashed var(--pink);display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;margin-top:12px;align-content:flex-start}
+.slot:empty::before{content:"Tap the tiles to build the report";color:var(--mute);font-size:15px;align-self:center}
+.bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tile{background:var(--card);border:2px solid var(--ink);font-weight:800;padding:0 12px;box-shadow:0 3px 0 var(--ink)}
+.slot .tile{background:var(--mus);color:#1d1a2f}
+.fb{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.fb .tag{font:600 16px "Mitr"}.fb .tag.ok{color:#1f9e74}.fb .tag.no{color:var(--pink)}
+.timer{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.timer i{display:block;height:100%;background:var(--pink);width:100%}
+.bat{font-size:14px;color:var(--mute);margin-top:6px}
+.prog{display:flex;gap:5px;margin-top:12px}.prog i{flex:1;height:5px;border-radius:5px;background:var(--line)}.prog i.d{background:var(--mint)}
+.press{background:linear-gradient(135deg,var(--mint),#2f9e86);color:#10231e;border-radius:20px;padding:20px;margin-top:14px;box-shadow:0 12px 30px #1d1a2f44}
+.press .d{font-size:26px}.press p{margin:4px 0}
+.miss li{margin-bottom:8px;font-size:15px}
+</style>
+
+<script>
+{
+const EPS=[
+{id:'e1',name:'Who\'s talking?',th:'แยกประโยค 3 แบบ',color:'#ffc94d',type:'sort',
+ lesson:[
+ ['a','Psst, reporter! People say the new mural on our soi is <b>controversial</b>!'],
+ ['y','Auntie, I can\'t print "people say". Who are these people?'],
+ ['a','Nobody knows, dear. That\'s gossip! So you report it <b>without naming anyone</b>.'],
+ ['r','<b>Active (gossip):</b> People say the mural is controversial.<br><b>Impersonal:</b> <span class="k1">It</span> <span class="k2">is said</span> <span class="k3">that</span> the mural is controversial.<br><b>Personal:</b> <span class="k1">The mural</span> <span class="k2">is said</span> <span class="k3">to be</span> controversial.'],
+ ['a','Impersonal starts with <b>It … that</b>. Personal starts with the <b>person or thing</b> and uses <b>to + verb</b>. Easy!']],
+ items:[
+ {s:'People say the new mural is controversial.',a:'Gossip'},
+ {s:'It is said that the new mural is controversial.',a:'Impersonal'},
+ {s:'The new mural is said to be controversial.',a:'Personal'},
+ {s:'It is believed that Khun Dao wrote the lyrics.',a:'Impersonal'},
+ {s:'The novelist is thought to be writing a new tale.',a:'Personal'},
+ {s:'Everyone thinks the film is terrifying.',a:'Gossip'},
+ {s:'It was reported that the exhibition was a success.',a:'Impersonal'},
+ {s:'The portrait is known to have been painted in 1920.',a:'Personal'}]},
+{id:'e2',name:'Auntie\'s time machine',th:'เลือกรูป to + verb ตามเวลา',color:'#5cc8ad',type:'fill',
+ lesson:[
+ ['a','The personal form needs <b>to + verb</b>. But which one? Look at <b>when</b> the thing happens!'],
+ ['r','Same time as the report → <span class="k3">to be</span> / <span class="k3">to + V1</span><br>Happening right now → <span class="k3">to be + V-ing</span><br>Happened before → <span class="k3">to have + V3</span><br>Happened before, passive → <span class="k3">to have been + V3</span>'],
+ ['y','So "People say he <b>won</b> an award" becomes "He is said <b>to have won</b> an award"?'],
+ ['a','Clever! The winning came first, the saying came later.']],
+ items:[
+ {g:'People say Nong Mint is a talented painter.',s:'Nong Mint is said ___ a talented painter.',o:['to be','to be being','to have been','being'],why:'Same time → to be'},
+ {g:'People say Nong Mint is painting a portrait right now.',s:'Nong Mint is said ___ a portrait right now.',o:['to be painting','to paint','to have painted','painting'],why:'Happening now → to be + V-ing'},
+ {g:'People say Nong Mint won an art award last year.',s:'Nong Mint is said ___ an art award last year.',o:['to have won','to win','to be winning','won'],why:'Happened before → to have + V3'},
+ {g:'People think the picture was made by AI.',s:'The picture is thought ___ by AI.',o:['to have been made','to have made','to be making','to make'],why:'Before + passive → to have been + V3'},
+ {g:'Critics believe the singer is working on a solo album.',s:'The singer is believed ___ on a solo album.',o:['to be working','to have worked','to work','worked'],why:'Happening now → to be + V-ing'},
+ {g:'People said the film was too violent.',s:'The film was said ___ too violent.',o:['to be','to have been being','to being','be'],why:'Saying and being at the same time (both past) → to be'}]},
+{id:'e3',name:'The It-switch',th:'สร้างประโยค impersonal',color:'#ef476f',type:'build',form:'IMPERSONAL (It … that …)',
+ lesson:[
+ ['a','Now you write it yourself! Start with <span class="k1">It</span>, then the <b>passive</b> reporting verb, then <span class="k3">that</span>.'],
+ ['r','People <b>say</b> … → <span class="k1">It</span> <span class="k2">is said</span> <span class="k3">that</span> …<br>People <b>said</b> … → <span class="k1">It</span> <span class="k2">was said</span> <span class="k3">that</span> …'],
+ ['y','And the rest of the sentence stays the same?'],
+ ['a','Yes! After <b>that</b>, copy the gossip exactly. Don\'t touch my juicy details!']],
+ items:[
+ {g:'People say the café owner is a famous novelist.',t:['It','is said','that','the café owner','is a famous novelist.'],x:['says','to be'],why:'say → It is said that'},
+ {g:'Everyone believes the boy next door used AI.',t:['It','is believed','that','the boy next door','used AI.'],x:['believes','to have used'],why:'believe → It is believed that'},
+ {g:'People thought the exhibition was bizarre.',t:['It','was thought','that','the exhibition','was bizarre.'],x:['is thought','to be'],why:'thought (past) → It was thought that'},
+ {g:'Neighbours report that the band is practising every night.',t:['It','is reported','that','the band','is practising every night.'],x:['reports','to be practising'],why:'report → It is reported that'},
+ {g:'People expect that the film will be a hit.',t:['It','is expected','that','the film','will be a hit.'],x:['expects','to be'],why:'expect → It is expected that'}]},
+{id:'e4',name:'Spotlight on the subject',th:'สร้างประโยค personal',color:'#3a86ff',type:'build',form:'PERSONAL (Subject + is said + to …)',
+ lesson:[
+ ['a','Now turn the It-sentence around. Take the subject after <b>that</b> and put it first!'],
+ ['r','It is said that <span class="k1">the band</span> is practising.<br>→ <span class="k1">The band</span> <span class="k2">is said</span> <span class="k3">to be practising</span>.'],
+ ['y','No "that" any more, and I check the time machine for the verb.'],
+ ['a','My star reporter! Watch out for my trick tiles.']],
+ items:[
+ {g:'It is said that the café owner is a famous novelist.',t:['The café owner','is said','to be','a famous novelist.'],x:['that','says'],why:'Same time → to be'},
+ {g:'It is believed that the boy next door used AI.',t:['The boy next door','is believed','to have used','AI.'],x:['to use','that'],why:'Happened before → to have + V3'},
+ {g:'It is reported that the band is practising every night.',t:['The band','is reported','to be practising','every night.'],x:['to practise','is reporting'],why:'Happening now → to be + V-ing'},
+ {g:'It was thought that the exhibition was bizarre.',t:['The exhibition','was thought','to be','bizarre.'],x:['is thought','to have'],why:'Both past, same time → was thought to be'},
+ {g:'It is thought that the mural was painted by students.',t:['The mural','is thought','to have been painted','by students.'],x:['to be painted','that'],why:'Before + passive → to have been + V3'}]},
+{id:'e5',name:'Live on air!',th:'รอบถ่ายทอดสด จับเวลา',color:'#ff8c42',type:'live',
+ lesson:[
+ ['a','Breaking news! The TV van is here and you are <b>live</b>!'],
+ ['y','Live? Auntie, my hands are shaking!'],
+ ['a','You have 20 seconds per question. Each wrong answer drains your mic battery. You can do it!']],
+ items:[
+ {q:'It is said ___ the critic hated the film.',o:['that','to','it','what'],why:'Impersonal → It is said that'},
+ {q:'Gossip: "The critic hated the film last night." → The critic is said ___ the film.',o:['to have hated','to hate','that hated','hating'],why:'Happened before → to have + V3'},
+ {q:'Which sentence is correct?',o:['The singer is said to have released a new song.','The singer is said to released a new song.','It is said the singer to have released a new song.','The singer says to have released a new song.'],why:'S + is said + to have + V3'},
+ {q:'"People believe the painting is worth millions." Choose the PERSONAL passive.',o:['The painting is believed to be worth millions.','It is believed the painting to be worth millions.','The painting believes to be worth millions.','The painting is believed that it is worth millions.'],why:'S + is believed + to be'},
+ {q:'Fix it: "It is say that the actor is shy."',o:['It is said that the actor is shy.','It says that the actor is shy.','It is saying that the actor is shy.','It said that the actor to be shy.'],why:'Passive needs V3: is said'},
+ {q:'"People reported that the scene was filmed in Bangkok." Choose the IMPERSONAL passive.',o:['It was reported that the scene was filmed in Bangkok.','It is reported the scene to film in Bangkok.','The scene reported that it was filmed in Bangkok.','It was reporting that the scene was filmed in Bangkok.'],why:'reported (past) → It was reported that'},
+ {q:'Gossip: "The director is editing the film now." → The director is thought ___ the film now.',o:['to be editing','to have edited','to edit','editing'],why:'Happening now → to be + V-ing'},
+ {q:'"It is known that Picasso painted Guernica." Choose the PERSONAL passive.',o:['Picasso is known to have painted Guernica.','Picasso is known to paint Guernica.','Picasso knows to have painted Guernica.','Guernica is known to have painted Picasso.'],why:'Past action → to have + V3'}]}];
+
+const SCENE=`<svg viewBox="0 0 480 270"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2350"/><stop offset=".7" stop-color="#ef7a8f"/><stop offset="1" stop-color="#ffc94d"/></linearGradient></defs>
+<rect width="480" height="270" fill="url(#sky)"/><circle cx="410" cy="50" r="22" fill="#fff4e6" opacity=".9"/>
+<rect x="0" y="70" width="150" height="200" fill="#ef476f"/><rect x="150" y="40" width="190" height="230" fill="#5cc8ad"/><rect x="340" y="90" width="140" height="180" fill="#ffc94d"/>
+<g fill="#1d1a2f" opacity=".2"><rect x="150" y="40" width="10" height="230"/><rect x="340" y="90" width="10" height="180"/></g>
+<g fill="#fff4e6"><rect x="25" y="100" width="40" height="50" rx="4"/><rect x="85" y="100" width="40" height="50" rx="4"/><rect x="370" y="120" width="40" height="44" rx="4"/><rect x="425" y="120" width="40" height="44" rx="4"/></g>
+<rect x="0" y="200" width="480" height="70" fill="#3a3358"/><rect x="0" y="196" width="480" height="8" fill="#1d1a2f"/>
+<g fill="#1d1a2f"><rect x="20" y="210" width="110" height="60"/><rect x="170" y="210" width="150" height="60"/><rect x="360" y="210" width="100" height="60"/></g>
+<text x="245" y="236" text-anchor="middle" font-family="Mitr,sans-serif" font-size="16" fill="#ffc94d">SOI 6 NEWS</text>
+<path d="M0 30 Q120 60 240 34 T480 40" stroke="#1d1a2f" stroke-width="1.5" fill="none"/>
+<g fill="#ffc94d"><circle cx="40" cy="40" r="5"/><circle cx="100" cy="47" r="5"/><circle cx="160" cy="46" r="5"/><circle cx="300" cy="38" r="5"/><circle cx="360" cy="36" r="5"/><circle cx="440" cy="40" r="5"/></g>
+<rect x="200" y="70" width="110" height="110" rx="8" fill="#2b2350"/><rect x="194" y="176" width="122" height="10" rx="3" fill="#fff4e6"/>
+<path d="M222 180c0-40 14-56 34-56s34 16 34 56z" fill="#ef476f"/>
+<circle cx="256" cy="110" r="30" fill="#e8b48f"/>
+<g fill="#ffc94d" stroke="#1d1a2f" stroke-width="2"><circle cx="232" cy="88" r="9"/><circle cx="250" cy="80" r="9"/><circle cx="268" cy="81" r="9"/><circle cx="283" cy="92" r="9"/></g>
+<g fill="none" stroke="#1d1a2f" stroke-width="2.5"><circle cx="245" cy="110" r="8"/><circle cx="267" cy="110" r="8"/><path d="M253 110h6"/></g>
+<circle cx="245" cy="110" r="2.5" fill="#1d1a2f"/><circle cx="267" cy="110" r="2.5" fill="#1d1a2f"/>
+<path d="M246 126q10 8 20 0" stroke="#9b3b3b" stroke-width="3" fill="#fff" stroke-linecap="round"/>
+<circle cx="236" cy="122" r="5" fill="#ef476f" opacity=".4"/><circle cx="277" cy="122" r="5" fill="#ef476f" opacity=".4"/>
+<g class="fan"><path d="M318 120 290 92a40 40 0 0 1 52-4z" fill="#3a86ff" stroke="#1d1a2f" stroke-width="2"/><path d="M318 120l-8-26M318 120l8-28M318 120l-20-20" stroke="#fff" stroke-width="1.5"/></g>
+<g><rect x="96" y="150" width="58" height="34" rx="10" fill="#fff"/><path d="M140 182l10 12-2-14z" fill="#fff"/><text x="125" y="172" text-anchor="middle" font-family="Mitr,sans-serif" font-size="15" fill="#ef476f">Psst!</text></g>
+</svg>`;
+document.getElementById('scene').innerHTML=SCENE;
+
+const KEY='soi6_gossip_news';
+let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+save.stars=save.stars||{};
+const S={score:0,th:false,name:save.name||'',misses:[]};
+const $=id=>document.getElementById(id),V=$('view');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+let ac;function beep(ok){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();[[ok?523:220,0],[ok?784:160,.1]].forEach(([f,t])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ok?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(.09,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.2);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.22)})}catch(e){}}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const hud=()=>{$('score').textContent=S.score};
+const thLine=t=>`<div class="th" ${S.th?'':'hidden'}>${esc(t)}</div>`;
+$('thBtn').onclick=()=>{S.th=!S.th;$('thBtn').setAttribute('aria-pressed',S.th);document.querySelectorAll('.th').forEach(e=>e.hidden=!S.th)};
+const unlocked=i=>i===0||save.stars[EPS[i-1].id];
+
+function title(){
+ $('hud').hidden=true;
+ V.innerHTML=`<div class="card"><p class="lbl">Unit 6 · Reporting with the passive</p><h1 style="font-size:clamp(34px,10vw,46px)">Soi 6 Gossip News</h1>
+ <p style="margin:8px 0 0">Auntie Jam hears everything in the soi. You are the rookie reporter who turns her gossip into proper news.</p>${thLine('ป้าแจ่มรู้ทุกเรื่องในซอย คุณคือนักข่าวมือใหม่ที่ต้องเปลี่ยนเรื่องซุบซิบให้เป็นข่าวที่ถูกต้อง')}
+ <input class="name" id="nm" maxlength="24" autocomplete="off" placeholder="Reporter name" value="${esc(S.name)}">
+ <button class="btn" id="go">Knock on Auntie's door</button></div>`;
+ $('go').onclick=()=>{S.name=$('nm').value.trim()||'Reporter';save.name=S.name;persist();map()};
+}
+function map(){
+ $('hud').hidden=false;$('epname').textContent=S.name+' · Soi 6';hud();
+ V.innerHTML=`<div class="map">${EPS.map((e,i)=>`<button class="house" data-i="${i}" ${unlocked(i)?'':'disabled'}><span class="no" style="background:${e.color}">${i+1}</span><span><b>${esc(e.name)}</b><small>${esc(e.th)}</small></span><span class="st">${'★'.repeat(save.stars[e.id]||0)}${'☆'.repeat(3-(save.stars[e.id]||0))}</span></button>`).join('')}</div>
+ ${save.stars.e5?'<button class="btn alt" id="card">See my press card</button>':''}`;
+ V.querySelectorAll('.house').forEach(b=>b.onclick=()=>lesson(+b.dataset.i));
+ if($('card'))$('card').onclick=pressCard;
+}
+function lesson(i){
+ const e=EPS[i];let n=0;$('epname').textContent=(i+1)+'. '+e.name;
+ V.innerHTML=`<div class="chat" id="chat"></div><button class="btn" id="nx">Next</button>`;
+ const step=()=>{
+  if(n>=e.lesson.length)return play(i);
+  const [w,h]=e.lesson[n++];
+  $('chat').insertAdjacentHTML('beforeend',`<div class="msg ${w}">${h}</div>`);
+  if(n===e.lesson.length)$('nx').textContent='Let\'s go!';
+  $('nx').scrollIntoView({block:'nearest'});
+ };
+ $('nx').onclick=step;step();
+}
+function play(i){
+ const e=EPS[i];let k=0,errs=0,battery=3,timer=null;
+ const items=e.type==='sort'?shuffle(e.items):e.items;
+ const prog=()=>`<div class="prog">${items.map((_,j)=>`<i class="${j<k?'d':''}"></i>`).join('')}</div>`;
+ const after=(ok,pts,want,why)=>{
+  clearInterval(timer);
+  if(ok)S.score+=pts;else{errs++;S.misses.push({q:want.q,a:want.a})}
+  beep(ok);hud();
+  $('fb').innerHTML=`<div class="fb"><span class="tag ${ok?'ok':'no'}">${ok?'Auntie approves!':'Not quite, dear.'}</span>${ok?'':`<div><b>${esc(want.a)}</b></div>`}<div>${esc(why||'')}</div></div><button class="btn alt" id="nx">Next</button>`;
+  k++;$('nx').onclick=next;$('nx').focus();
+ };
+ function next(){
+  if(e.type==='live'&&battery<=0)return finish();
+  if(k>=items.length)return finish();
+  const it=items[k];
+  if(e.type==='sort'){
+   V.innerHTML=`${prog()}<div class="card"><p class="lbl">Gossip, impersonal or personal?</p><div class="q">${esc(it.s)}</div>
+   <div class="opts three">${['Gossip','Impersonal','Personal'].map(o=>`<button class="opt">${o}</button>`).join('')}</div><div id="fb"></div></div>`;
+   bindOpts(it.a,ok=>after(ok,100,{q:it.s,a:it.a},it.a==='Gossip'?'Active: someone says/thinks …':it.a==='Impersonal'?'It + passive + that':'Subject + passive + to …'));
+  }else if(e.type==='fill'){
+   V.innerHTML=`${prog()}<div class="card"><p class="lbl">Auntie whispers</p><div class="gossip"><button class="say" data-t="${esc(it.g)}">Listen</button><small>Gossip</small>${esc(it.g)}</div>
+   <div class="q">${esc(it.s).replace('___','<span class="blank">?</span>')}</div><div class="opts">${shuffle(it.o).map(o=>`<button class="opt">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`;
+   bindSay();bindOpts(it.o[0],ok=>after(ok,150,{q:it.s,a:it.s.replace('___',it.o[0])},it.why));
+  }else if(e.type==='build')build(it);
+  else{
+   V.innerHTML=`${prog()}<div class="card"><p class="lbl">Live on air</p><div class="timer"><i id="tm"></i></div><div class="bat">Mic battery: ${'■'.repeat(battery)}${'□'.repeat(3-battery)}</div>
+   <div class="q">${esc(it.q)}</div><div class="opts">${shuffle(it.o).map(o=>`<button class="opt">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`;
+   let left=20;const t0=Date.now();
+   const res=ok=>{if(!ok)battery--;after(ok,200+left*10,{q:it.q,a:it.o[0]},it.why)};
+   bindOpts(it.o[0],res);
+   timer=setInterval(()=>{left=Math.max(0,20-(Date.now()-t0)/1000|0);const el=$('tm');if(el)el.style.width=(left/20*100)+'%';
+    if(left<=0){V.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent===it.o[0])x.classList.add('ok')});res(false)}},250);
+  }
+ }
+ function bindSay(){V.querySelectorAll('.say').forEach(b=>b.onclick=()=>speak(b.dataset.t))}
+ function bindOpts(ans,cb){
+  V.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+   const ok=b.textContent===ans;
+   V.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent===ans)x.classList.add('ok')});
+   if(!ok)b.classList.add('no');cb(ok);
+  });
+ }
+ function build(it){
+  const want=it.t.join(' ');let picked=[];
+  const tiles=shuffle([...it.t,...it.x]).map((w,id)=>({w,id}));
+  V.innerHTML=`${prog()}<div class="card"><p class="lbl">Write it as ${esc(e.form)}</p><div class="gossip"><button class="say" data-t="${esc(it.g)}">Listen</button><small>${e.id==='e3'?'Auntie\'s gossip':'Draft report'}</small>${esc(it.g)}</div>
+  <div class="slot" id="slot"></div><div class="bank" id="bank"></div><button class="btn" id="ck" disabled>Send to the news desk</button><div id="fb"></div></div>`;
+  bindSay();
+  const draw=()=>{
+   $('slot').innerHTML=picked.map(t=>`<button class="tile" data-id="${t.id}">${esc(t.w)}</button>`).join('');
+   $('bank').innerHTML=tiles.filter(t=>!picked.includes(t)).map(t=>`<button class="tile" data-id="${t.id}">${esc(t.w)}</button>`).join('');
+   $('slot').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{picked=picked.filter(t=>t.id!=b.dataset.id);draw()});
+   $('bank').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{picked.push(tiles[b.dataset.id]);draw()});
+   $('ck').disabled=!picked.length;
+  };
+  draw();
+  $('ck').onclick=()=>{
+   const ok=picked.map(t=>t.w).join(' ')===want;
+   $('ck').remove();$('bank').remove();$('slot').querySelectorAll('.tile').forEach(b=>b.disabled=true);
+   if(ok)speak(want);
+   after(ok,250,{q:it.g,a:want},it.why);
+  };
+ }
+ function finish(){
+  clearInterval(timer);
+  const failed=e.type==='live'&&battery<=0;
+  const st=failed?0:errs===0?3:errs<=2?2:1;
+  if(st)save.stars[e.id]=Math.max(save.stars[e.id]||0,st);
+  save.best=Math.max(save.best||0,S.score);persist();
+  V.innerHTML=`<div class="chat"><div class="msg a">${failed?'Oh dear, your mic died! Take a breath and try again.':st===3?'Perfect! Even I couldn\'t say it better.':'Not bad, dear. Practise a little more for three stars!'}</div></div>
+  <div class="card" style="text-align:center"><p class="lbl">${esc(e.name)}</p><div style="font-size:38px;color:var(--mus)">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><p>${Math.max(0,k-errs)} / ${items.length} correct</p>
+  <button class="btn" id="go">Back to the soi</button><button class="btn alt" id="again">Try again</button></div>`;
+  $('go').onclick=map;$('again').onclick=()=>play(i);
+ }
+ next();
+}
+function pressCard(){
+ const total=Object.values(save.stars).reduce((a,b)=>a+b,0);
+ V.innerHTML=`<div class="press"><p style="font-weight:800">SOI 6 NEWS · PRESS CARD</p><div class="d">${esc(S.name)}</div><p>Reporter, passive with reporting verbs</p><p>Stars: ${total} / 15 · Best score: ${save.best||0}</p></div>
+ ${S.misses.length?`<div class="card miss"><p class="lbl">Review your mistakes</p><ul>${S.misses.slice(-12).map(m=>`<li>${esc(m.q)}<br><b>→ ${esc(m.a)}</b></li>`).join('')}</ul></div>`:''}
+ <button class="btn" id="go">Back to the soi</button>`;
+ $('go').onclick=map;
+}
+title();
+}
+</script>
+</body>
+</html>
