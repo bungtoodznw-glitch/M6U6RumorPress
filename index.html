@@ -113,6 +113,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* Unit 6 games ↔ English Quest M.6 sheet. Shares the student login with English Quest (same site). */
 window.U6Cloud=(function(){
  var URL='https://script.google.com/macros/s/AKfycbzpYI1fDKk2YDYIJJHjtg8ewpv8kmW3P2kKHHXtP1H4N8vNZ7LSMx7u_fCCxIEUFA46eA/exec';
+ var REPORT_URL='https://script.google.com/macros/s/AKfycbyKoMvbQaZqCumcdd46rN1SfULZaZ4FG16LbO1fyR5vU0HEPrArc9qgVBX3IYK8j1IWwQ/exec';/* Unit 6 receiver web app (/exec); empty = send to the English Quest script */
  var SKEY='m6eq_student_v1',QKEY='u6games_queue',busy=false,guest=false;
  function get(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
  function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -120,7 +121,7 @@ window.U6Cloud=(function(){
  function student(){var s=get(SKEY,null);return s&&s.id?s:null}
  function flush(){
   var q=get(QKEY,[]);if(!q.length||busy)return;busy=true;
-  fetch(URL,{method:'POST',body:JSON.stringify(q[0])}).then(function(r){return r.json()}).then(function(){
+  fetch(REPORT_URL||URL,{method:'POST',body:JSON.stringify(q[0])}).then(function(r){return r.json()}).then(function(){
    var q2=get(QKEY,[]);q2.shift();put(QKEY,q2);busy=false;if(q2.length)flush();
   }).catch(function(){busy=false});
  }
